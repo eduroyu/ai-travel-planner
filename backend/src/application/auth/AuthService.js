@@ -13,14 +13,14 @@ class AuthService {
     this.passwordHasher = passwordHasher;
   }
 
-  register({ name, email, password }) {
+  async register({ name, email, password }) {
     const { cleanName, cleanEmail, cleanPassword } = ensureValidRegistration({
       name,
       email,
       password
     });
 
-    if (this.userRepository.findByEmail(cleanEmail)) {
+    if (await this.userRepository.findByEmail(cleanEmail)) {
       const error = new Error('Ese email ya está registrado.');
       error.statusCode = 409;
       throw error;
@@ -35,15 +35,15 @@ class AuthService {
       salt
     });
 
-    this.userRepository.save(user);
-    const token = this.sessionRepository.create(user.id);
+    await this.userRepository.save(user);
+    const token = await this.sessionRepository.create(user.id);
 
     return { token, user: user.toSafe() };
   }
 
-  login({ email, password }) {
+  async login({ email, password }) {
     const { cleanEmail, cleanPassword } = ensureValidLogin({ email, password });
-    const user = this.userRepository.findByEmail(cleanEmail);
+    const user = await this.userRepository.findByEmail(cleanEmail);
 
     if (!user || !this.passwordHasher.compare(cleanPassword, user.passwordHash, user.salt)) {
       const error = new Error('Credenciales inválidas.');
@@ -51,12 +51,12 @@ class AuthService {
       throw error;
     }
 
-    const token = this.sessionRepository.create(user.id);
+    const token = await this.sessionRepository.create(user.id);
     return { token, user: user.toSafe() };
   }
 
-  getUserBySessionToken(token) {
-    const session = this.sessionRepository.findByToken(token);
+  async getUserBySessionToken(token) {
+    const session = await this.sessionRepository.findByToken(token);
 
     if (!session) {
       const error = new Error('No autenticado.');
@@ -64,16 +64,20 @@ class AuthService {
       throw error;
     }
 
-    if (session.expiresAt < Date.now()) {
-      this.sessionRepository.delete(token);
+    const sessionExpiry = session.expiresAt instanceof Date
+      ? session.expiresAt.getTime()
+      : new Date(session.expiresAt).getTime();
+
+    if (sessionExpiry < Date.now()) {
+      await this.sessionRepository.delete(token);
       const error = new Error('Sesión expirada.');
       error.statusCode = 401;
       throw error;
     }
 
-    const user = this.userRepository.findById(session.userId);
+    const user = await this.userRepository.findById(session.userId);
     if (!user) {
-      this.sessionRepository.delete(token);
+      await this.sessionRepository.delete(token);
       const error = new Error('Sesión inválida.');
       error.statusCode = 401;
       throw error;
@@ -82,8 +86,8 @@ class AuthService {
     return user.toSafe();
   }
 
-  logout(token) {
-    this.sessionRepository.delete(token);
+  async logout(token) {
+    await this.sessionRepository.delete(token);
   }
 
   getHealthMessage() {

@@ -1,9 +1,10 @@
 const express = require('express');
 const cors = require('cors');
+const { PrismaClient } = require('@prisma/client');
 
 const { AuthService } = require('../application/auth/AuthService');
-const { InMemoryUserRepository } = require('../infrastructure/persistence/inMemoryUserRepository');
-const { InMemorySessionRepository } = require('../infrastructure/persistence/inMemorySessionRepository');
+const { PrismaUserRepository } = require('../infrastructure/persistence/prismaUserRepository');
+const { PrismaSessionRepository } = require('../infrastructure/persistence/prismaSessionRepository');
 const { Pbkdf2PasswordHasher } = require('../infrastructure/security/pbkdf2PasswordHasher');
 const { authController } = require('../interfaces/http/controllers/authController');
 const { buildAuthRoutes } = require('../interfaces/http/routes/authRoutes');
@@ -11,9 +12,15 @@ const { buildHealthRoutes } = require('../interfaces/http/routes/healthRoutes');
 
 const createApp = ({ frontendUrl, tokenTtlMs }) => {
   const app = express();
+  let PrismaPg;
+  let Pool;
 
-  const userRepository = new InMemoryUserRepository();
-  const sessionRepository = new InMemorySessionRepository({ ttlMs: tokenTtlMs });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const adapter = new PrismaPg(pool);
+  const prisma = new PrismaClient({ adapter });
+
+  const userRepository = new PrismaUserRepository(prisma);
+  const sessionRepository = new PrismaSessionRepository({ prisma, ttlMs: tokenTtlMs });
   const passwordHasher = new Pbkdf2PasswordHasher();
 
   const authService = new AuthService({
@@ -30,7 +37,7 @@ const createApp = ({ frontendUrl, tokenTtlMs }) => {
   app.use('/api', buildHealthRoutes(controller));
   app.use('/api/auth', buildAuthRoutes({ controller, authService }));
 
-  return app;
+  return { app, prisma, pool };
 };
 
 module.exports = { createApp };

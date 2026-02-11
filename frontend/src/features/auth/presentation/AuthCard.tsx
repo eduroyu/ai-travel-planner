@@ -15,7 +15,7 @@ export const AuthCard = () => {
         <p className="eyebrow">AI Travel Planner</p>
         <h1>Autenticación inicial</h1>
         <p className="subtitle">
-          Primer paso del portfolio: base de login para después conectar itinerarios con IA.
+          Bienvenido a tu asistente de planificación de viajes impulsado por IA. 
         </p>
 
         {!state.user ? (
@@ -33,7 +33,7 @@ export const AuthCard = () => {
                 className={state.mode === 'register' ? 'active' : ''}
                 onClick={() => actions.setMode('register')}
               >
-                Registro
+                Sign Up 
               </button>
             </div>
 

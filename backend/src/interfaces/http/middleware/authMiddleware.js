@@ -1,4 +1,4 @@
-const authMiddleware = authService => (req, res, next) => {
+const authMiddleware = authService => async (req, res, next) => {
   try {
     const token = authService.normalizeToken(req.headers.authorization);
     if (!token) {
@@ -7,7 +7,7 @@ const authMiddleware = authService => (req, res, next) => {
       throw error;
     }
 
-    const user = authService.getUserBySessionToken(token);
+    const user = await authService.getUserBySessionToken(token);
     req.auth = { token, user };
     return next();
   } catch (error) {

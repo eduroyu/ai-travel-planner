@@ -1,7 +1,7 @@
 const authController = authService => ({
-  register(req, res) {
+  async register(req, res) {
     try {
-      const result = authService.register(req.body || {});
+      const result = await authService.register(req.body || {});
       return res.status(201).json(result);
     } catch (error) {
       return res.status(error.statusCode || 500).json({
@@ -10,9 +10,9 @@ const authController = authService => ({
     }
   },
 
-  login(req, res) {
+  async login(req, res) {
     try {
-      const result = authService.login(req.body || {});
+      const result = await authService.login(req.body || {});
       return res.json(result);
     } catch (error) {
       return res.status(error.statusCode || 500).json({
@@ -25,8 +25,8 @@ const authController = authService => ({
     return res.json({ user: req.auth.user });
   },
 
-  logout(req, res) {
-    authService.logout(req.auth.token);
+  async logout(req, res) {
+    await authService.logout(req.auth.token);
     return res.status(204).send();
   },
 

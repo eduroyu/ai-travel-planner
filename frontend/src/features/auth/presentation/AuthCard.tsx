@@ -1,12 +1,34 @@
 import type { FormEvent } from 'react';
-import { useAuth } from '../application/useAuth';
+import type { AuthMode } from '../domain/auth.types';
 
-export const AuthCard = () => {
-  const { state, actions } = useAuth();
+type AuthCardProps = {
+  mode: AuthMode;
+  name: string;
+  email: string;
+  password: string;
+  message: string;
+  error: string;
+  isLoading: boolean;
+  onModeChange: (mode: AuthMode) => void;
+  onFieldChange: (field: 'name' | 'email' | 'password', value: string) => void;
+  onSubmit: () => Promise<void>;
+};
 
+export const AuthCard = ({
+  mode,
+  name,
+  email,
+  password,
+  message,
+  error,
+  isLoading,
+  onModeChange,
+  onFieldChange,
+  onSubmit
+}: AuthCardProps) => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await actions.submit();
+    await onSubmit();
   };
 
   return (
@@ -15,86 +37,67 @@ export const AuthCard = () => {
         <p className="eyebrow">AI Travel Planner</p>
         <h1>Autenticación inicial</h1>
         <p className="subtitle">
-          Bienvenido a tu asistente de planificación de viajes impulsado por IA. 
+          Bienvenido a tu asistente de planificación de viajes impulsado por IA.
         </p>
 
-        {!state.user ? (
-          <>
-            <div className="mode-switch" role="tablist" aria-label="Modo autenticación">
-              <button
-                type="button"
-                className={state.mode === 'login' ? 'active' : ''}
-                onClick={() => actions.setMode('login')}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                className={state.mode === 'register' ? 'active' : ''}
-                onClick={() => actions.setMode('register')}
-              >
-                Sign Up 
-              </button>
-            </div>
+        <div className="mode-switch" role="tablist" aria-label="Modo autenticación">
+          <button
+            type="button"
+            className={mode === 'login' ? 'active' : ''}
+            onClick={() => onModeChange('login')}
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            className={mode === 'register' ? 'active' : ''}
+            onClick={() => onModeChange('register')}
+          >
+            Sign Up
+          </button>
+        </div>
 
-            <form onSubmit={handleSubmit} className="form">
-              {state.mode === 'register' && (
-                <label>
-                  Nombre
-                  <input
-                    type="text"
-                    value={state.name}
-                    onChange={event => actions.setField('name', event.target.value)}
-                    required
-                  />
-                </label>
-              )}
+        <form onSubmit={handleSubmit} className="form">
+          {mode === 'register' && (
+            <label>
+              Nombre
+              <input
+                type="text"
+                value={name}
+                onChange={event => onFieldChange('name', event.target.value)}
+                required
+              />
+            </label>
+          )}
 
-              <label>
-                Email
-                <input
-                  type="email"
-                  value={state.email}
-                  onChange={event => actions.setField('email', event.target.value)}
-                  required
-                />
-              </label>
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={event => onFieldChange('email', event.target.value)}
+              required
+            />
+          </label>
 
-              <label>
-                Password
-                <input
-                  type="password"
-                  value={state.password}
-                  onChange={event => actions.setField('password', event.target.value)}
-                  minLength={8}
-                  required
-                />
-              </label>
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={event => onFieldChange('password', event.target.value)}
+              minLength={8}
+              required
+            />
+          </label>
 
-              <button type="submit" disabled={state.isLoading}>
-                {state.isLoading
-                  ? 'Procesando...'
-                  : state.mode === 'login'
-                    ? 'Entrar'
-                    : 'Crear cuenta'}
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="logged-box">
-            <p className="success">Login activo</p>
-            <p>
-              Bienvenido, <strong>{state.user.name}</strong>
-            </p>
-            <p className="muted">{state.user.email}</p>
-            <button type="button" onClick={actions.logout} disabled={state.isLoading}>
-              Cerrar sesión
-            </button>
-          </div>
-        )}
+          <button type="submit" disabled={isLoading}>
+            {isLoading ? 'Procesando...' : mode === 'login' ? 'Entrar' : 'Crear cuenta'}
+          </button>
+        </form>
 
-        {state.message && <p className="message">{state.message}</p>}
-        {state.error && <p className="error">{state.error}</p>}
+        {message && <p className="message">{message}</p>}
+        {error && <p className="error">{error}</p>}
       </section>
     </main>
   );
